@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Avatar / Default (iOS person)">
+<g clip-path="url(#clip0_0_255)">
+<rect width="120" height="120" rx="60" fill="url(#paint0_linear_0_255)"/>
+<circle id="Head" cx="60" cy="47" r="23" fill="white"/>
+<ellipse id="Shoulders" cx="60" cy="113" rx="46" ry="35" fill="white"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_255" x1="60" y1="0" x2="60" y2="120" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A8ADB8"/>
+<stop offset="1" stop-color="#878C96"/>
+</linearGradient>
+<clipPath id="clip0_0_255">
+<rect width="120" height="120" rx="60" fill="white"/>
+</clipPath>
+</defs>
+</svg>
