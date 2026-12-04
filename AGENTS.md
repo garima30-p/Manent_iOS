@@ -24,3 +24,11 @@ One workspace scope for every lookup; guest data remains local and must not sile
 
 ## References
 Apple: https://developer.apple.com/documentation/swiftui/managing-model-data-in-your-app/ ; https://developer.apple.com/documentation/swiftui/understanding-the-navigation-stack ; https://developer.apple.com/documentation/swiftdata/defining-data-relationships-with-enumerations-and-model-classes ; https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities .
+
+## Project memory and phase reports
+
+Read PROJECT_STATE.md, PRODUCTION_LOG.md and UI_TRACKER.md before changing Manent. Update all three after every significant implementation session. Keep PROJECT_STATE.md current, append chronological entries to PRODUCTION_LOG.md, and update the screen-by-screen UI_TRACKER.md with Figma node IDs and separate implementation, visual and interaction statuses. Use Not Started, Partial, Implemented and Verified. Use Verified only for observed tests.
+
+For every implementation phase, produce a new report in Reports/Phase-<number>/ with SUMMARY.md, UI_COMPARISON.md and a Screenshots/ directory containing genuine simulator PNGs. Include implementation coverage from the tracker, known differences, test results and any evidence blockers. Link each reference frame and embed actual screenshots using relative paths. Preserve earlier phase reports. Never use Figma exports or mockups as simulator evidence.
+
+Read visible Figma layers, authored prototype reactions, component states and transition properties before implementing UI or navigation. Document unavailable or unspecified connections instead of inventing a route. Preserve the Figma file unless the user explicitly authorizes a design edit. For Phase 1, retain the development-only USER_FLOW.html and USER_FLOW.svg alongside the other evidence.

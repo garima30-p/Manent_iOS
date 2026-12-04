@@ -1,10 +1,20 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MeetingsView: View {
     @Environment(ManentStore.self) private var store
     @State private var showSchedule = false
-    @State private var showAll = false
+    @State private var allMeetings: MeetingListSection?
+    @State private var showCapture = false
+    @State private var showImportPicker = false
+    @State private var importFile: ImportFile?
+    @State private var processedMeeting: UUID?
     @State private var showVidur = false
+
+    private struct ImportFile: Identifiable {
+        let name: String
+        var id: String { name }
+    }
 
     var body: some View {
         ScrollView {
@@ -14,7 +24,7 @@ struct MeetingsView: View {
                         .buttonStyle(.plain)
                 }
                 if !store.upcoming.isEmpty {
-                    sectionTitle("Coming Up")
+                    sectionTitle("Coming Up", section: .upcoming)
                     ScrollView(.horizontal) {
                         HStack(spacing: 10) {
                             ForEach(store.upcoming.dropFirst()) { meeting in
@@ -27,7 +37,7 @@ struct MeetingsView: View {
                     }
                     .scrollIndicators(.hidden)
                 }
-                sectionTitle("Recent")
+                sectionTitle("Recent", section: .earlier)
                 VStack(spacing: 0) {
                     ForEach(store.recent) { meeting in
                         NavigationLink(value: AppRoute.meeting(meeting.id)) { meetingRow(meeting) }
@@ -50,9 +60,12 @@ struct MeetingsView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             Menu {
-                Button("New Recording", systemImage: "mic") {}.disabled(true)
+                Button("New Recording", systemImage: "mic") {
+                    store.beginDemoCapture(meetingID: nil, title: "New Recording")
+                    showCapture = true
+                }
                 Button("Schedule Meeting", systemImage: "calendar.badge.plus") { showSchedule = true }
-                Button("Import Audio", systemImage: "square.and.arrow.down") {}.disabled(true)
+                Button("Import Audio", systemImage: "square.and.arrow.down") { showImportPicker = true }
             } label: {
                 Image(systemName: "plus").font(.title2.weight(.medium))
                     .foregroundStyle(.white)
@@ -64,36 +77,40 @@ struct MeetingsView: View {
         }
         .sheet(isPresented: $showSchedule) { ScheduleView() }
         .sheet(isPresented: $showVidur) { VidurPreview() }
-        .fullScreenCover(isPresented: $showAll) {
-            NavigationStack {
-                List {
-                    Section("Upcoming") {
-                        ForEach(store.upcoming) { meeting in
-                            NavigationLink(meeting.title, value: AppRoute.meeting(meeting.id))
-                        }
-                    }
-                    Section("Earlier") {
-                        ForEach(store.recent) { meeting in
-                            NavigationLink(meeting.title, value: AppRoute.meeting(meeting.id))
-                        }
-                    }
+        .fileImporter(isPresented: $showImportPicker, allowedContentTypes: [.audio]) { result in
+            if case .success(let url) = result { importFile = ImportFile(name: url.lastPathComponent) }
+        }
+        .sheet(item: $importFile) { file in
+            DemoImportView(filename: file.name) { processedMeeting = $0 }
+        }
+        .fullScreenCover(isPresented: $showCapture) {
+            DemoCaptureView { processedMeeting = $0 }
+        }
+        .fullScreenCover(item: $allMeetings) { section in
+            AllMeetingsView(section: section)
+        }
+        .safeAreaInset(edge: .top) {
+            if let capture = store.capture {
+                Button {
+                    showCapture = true
+                } label: {
+                    Label(capture.resumedAt == nil ? "Resume Recording" : "Recording", systemImage: "waveform")
+                        .frame(maxWidth: .infinity)
+                        .padding(8)
                 }
-                .navigationTitle("All Meetings")
-                .appDestinations()
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showAll = false }
-                    }
-                }
+                .background(.regularMaterial)
             }
+        }
+        .navigationDestination(item: $processedMeeting) { id in
+            MeetingDetailView(id: id)
         }
     }
 
-    private func sectionTitle(_ title: String) -> some View {
+    private func sectionTitle(_ title: String, section: MeetingListSection) -> some View {
         HStack {
             Text(title).font(.title3.weight(.semibold))
             Spacer()
-            Button("See All") { showAll = true }
+            Button("See All") { allMeetings = section }
         }
         .padding(.horizontal, 16)
     }
@@ -216,42 +233,167 @@ struct MeetingsView: View {
     }
 }
 
-private struct ScheduleView: View {
+private enum MeetingListSection: String, Identifiable, CaseIterable {
+    case upcoming = "Upcoming"
+    case earlier = "Earlier"
+    var id: Self { self }
+}
+
+private struct AllMeetingsView: View {
     @Environment(ManentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var title = ""
-    @State private var start = DemoData.now.addingTimeInterval(3600)
-    @State private var end = DemoData.now.addingTimeInterval(6300)
+    @State var section: MeetingListSection
+    @State private var query = ""
 
     var body: some View {
         NavigationStack {
-            Form {
-                TextField("Meeting title", text: $title)
-                DatePicker("Starts", selection: $start)
-                DatePicker("Ends", selection: $end)
-            }
-            .navigationTitle("New Meeting")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Schedule") {
-                        store.schedule(title: title, start: start, end: end)
-                        dismiss()
+            List {
+                Picker("Meetings", selection: $section) {
+                    ForEach(MeetingListSection.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                Section {
+                    ForEach((section == .upcoming ? store.upcoming : store.recent).filter {
+                        query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
+                    }) { meeting in
+                        NavigationLink(value: AppRoute.meeting(meeting.id)) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(meeting.title)
+                                if let date = meeting.scheduledStart ?? meeting.actualStart {
+                                    Text(date, format: .dateTime.weekday(.abbreviated).day().hour().minute())
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                     }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || end <= start)
+                }
+            }
+            .listStyle(.insetGrouped)
+            .searchable(text: $query, prompt: "Meetings")
+            .navigationTitle("All Meetings")
+            .navigationBarTitleDisplayMode(.inline)
+            .appDestinations()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Back", systemImage: "chevron.left") { dismiss() }
                 }
             }
         }
     }
 }
 
+private struct ScheduleView: View {
+    @Environment(ManentStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let meetingID: UUID?
+    @State private var title: String
+    @State private var start: Date
+    @State private var end: Date
+    @State private var recurrence: RepeatFrequency
+    @State private var addToCalendar: Bool
+    @State private var people: Set<UUID>
+    @State private var agenda: String
+
+    init(meeting: Meeting? = nil, people: Set<UUID> = [], agenda: String = "") {
+        meetingID = meeting?.id
+        _title = State(initialValue: meeting?.title ?? "")
+        _start = State(initialValue: meeting?.scheduledStart ?? DemoData.now.addingTimeInterval(3600))
+        _end = State(initialValue: meeting?.scheduledEnd ?? DemoData.now.addingTimeInterval(6300))
+        _recurrence = State(initialValue: meeting?.recurrence?.frequency ?? .none)
+        _addToCalendar = State(initialValue: meeting == nil || meeting?.calendarEventID != nil)
+        _people = State(initialValue: people)
+        _agenda = State(initialValue: agenda)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Meeting") { TextField("Title", text: $title) }
+                Section {
+                    NavigationLink {
+                        Form {
+                            DatePicker("Starts", selection: $start)
+                            DatePicker("Ends", selection: $end)
+                        }.navigationTitle("Date & Time")
+                    } label: {
+                        Label("Date & Time", systemImage: "calendar")
+                    }
+                    Picker(selection: $recurrence) {
+                        Text("Never").tag(RepeatFrequency.none)
+                        Text("Daily").tag(RepeatFrequency.daily)
+                        Text("Weekly").tag(RepeatFrequency.weekly)
+                        Text("Monthly").tag(RepeatFrequency.monthly)
+                        Text("Yearly").tag(RepeatFrequency.yearly)
+                    } label: {
+                        Label("Repeat", systemImage: "repeat")
+                    }
+                    NavigationLink {
+                        Form { TextField("Agenda", text: $agenda, axis: .vertical) }
+                            .navigationTitle("Agenda")
+                    } label: {
+                        LabeledContent {
+                            Text(agenda.isEmpty ? "Add" : "Edit")
+                        } label: {
+                            Label("Agenda", systemImage: "list.bullet")
+                        }
+                    }
+                }
+                Section("People") {
+                    if let organizer = store.person(store.currentPersonID) {
+                        LabeledContent(organizer.name, value: "Organizer")
+                    }
+                    ForEach(store.people.filter { people.contains($0.id) }) { Text($0.name) }
+                    NavigationLink {
+                        List(store.people.filter { $0.id != store.currentPersonID }) { person in
+                            Toggle(person.name, isOn: Binding(get: { people.contains(person.id) }, set: { selected in
+                                if selected { people.insert(person.id) } else { people.remove(person.id) }
+                            }))
+                        }
+                        .navigationTitle("Add People")
+                    } label: {
+                        Label("Add People", systemImage: "plus")
+                    }
+                }
+                Section("Options") {
+                    Toggle("Add to Apple Calendar", isOn: $addToCalendar)
+                        .accessibilityHint("Demo only")
+                }
+            }
+            .navigationTitle(meetingID == nil ? "New Meeting" : "Edit Meeting")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", systemImage: "checkmark") {
+                        if store.schedule(id: meetingID, title: title, start: start, end: end, repeatFrequency: recurrence,
+                                          people: people, addToCalendar: addToCalendar, agenda: agenda) { dismiss() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.indigo)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || end <= start)
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+    }
+}
+
 struct MeetingDetailView: View {
     @Environment(ManentStore.self) private var store
     let id: UUID
+    @State private var showEdit = false
+    @State private var showCapture = false
+    @State private var showVidur = false
 
     var body: some View {
         if let meeting = store.meeting(id) {
+            if let job = store.jobs.first(where: { $0.meetingID == id && $0.state != .succeeded }) {
+                DemoProcessingView(job: job).navigationTitle(meeting.title)
+            } else if meeting.state == .scheduled {
+                preparation(for: meeting)
+            } else {
             List {
                 if let start = meeting.actualStart ?? meeting.scheduledStart {
                     Section("Meeting Details") { Text(start.formatted(date: .abbreviated, time: .shortened)) }
@@ -297,8 +439,63 @@ struct MeetingDetailView: View {
                 }
             }
             .navigationTitle(meeting.title)
+            }
         } else {
             ContentUnavailableView("Meeting unavailable", systemImage: "calendar")
         }
     }
+
+    private func preparation(for meeting: Meeting) -> some View {
+        let attendees = store.participants.filter { $0.meetingID == id }
+        return List {
+            Section("Agenda") {
+                let items = (store.meetingAgendas[id] ?? "").split(separator: "\n")
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                    LabeledContent("\(index + 1)", value: String(item))
+                }
+                Button("Edit") { showEdit = true }
+            }
+            if let previous = meeting.previousMeetingID {
+                Section("Open From Last Time") {
+                    ForEach(store.actions(for: previous).filter { $0.status == .open }) { action in
+                        NavigationLink(action.title, value: AppRoute.action(action.id))
+                    }
+                }
+            }
+            Section("People") {
+                ForEach(attendees) { participant in
+                    if let person = store.person(participant.personID) { Text(person.name) }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle(meeting.title)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Vidur", systemImage: "sparkles") { showVidur = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("More", systemImage: "ellipsis") {
+                    Button("Edit Meeting", systemImage: "pencil") { showEdit = true }
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            Button("Start Recording") {
+                store.beginDemoCapture(meetingID: id, title: meeting.title)
+                showCapture = true
+            }
+                .buttonStyle(EntryButtonStyle(color: .indigo, foreground: .white))
+                .padding(.horizontal, 23)
+                .padding(.vertical, 8)
+        }
+        .sheet(isPresented: $showEdit) {
+            ScheduleView(meeting: meeting, people: Set(attendees.map(\.personID)), agenda: store.meetingAgendas[id] ?? "")
+        }
+        .sheet(isPresented: $showVidur) { VidurPreview() }
+        .fullScreenCover(isPresented: $showCapture) {
+            DemoCaptureView()
+        }
+    }
+
 }

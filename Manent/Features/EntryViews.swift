@@ -114,30 +114,29 @@ struct OnboardingView: View {
 
 struct WelcomeView: View {
     @Environment(ManentStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
                 ScrollView {
-                    VStack(spacing: 8) {
-                        ZStack {
-                            artwork("WelcomeAmbientGlow", width: 330).offset(x: -40, y: -48)
-                            artwork("WelcomeAmbientGlow2", width: 280).offset(x: 130, y: 60)
-                            artwork("WelcomeGlow", width: 310)
-                            artwork("WelcomeHaloRing", width: 300)
-                            artwork("WelcomeHaloRing1", width: 420)
-                            artwork("WelcomeLogoMarkManent", width: 86)
-                                .frame(width: 128, height: 128)
-                                .background(indigo.gradient, in: RoundedRectangle(cornerRadius: 30))
-                        }
-                        .accessibilityHidden(true)
-                        .frame(height: 218)
-                        Text("Manent").font(.system(.largeTitle, design: .rounded, weight: .bold))
-                        Text("Words fly. Manent stays.").font(.title3).foregroundStyle(.secondary)
-                        Spacer(minLength: 48)
+                    VStack(spacing: 0) {
+                        logo
+                            .padding(.top, max(36, 186 - geometry.safeAreaInsets.top))
+                        Text("Manent")
+                            .font(.system(size: 44, weight: .bold, design: .rounded))
+                            .tracking(-0.66)
+                            .foregroundStyle(colorScheme == .light ? Color(red: 0.118, green: 0.106, blue: 0.294) : .primary)
+                            .padding(.top, 36)
+                        Text("Words fly. Manent stays.")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 8)
+                        Spacer(minLength: 30)
                         Text("Your recordings stay on this iPhone.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                            .padding(.bottom, 10)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.bottom, 18)
                         Button {
                             store.enterDemo(provider: .apple)
                         } label: {
@@ -146,48 +145,85 @@ struct WelcomeView: View {
                         .buttonStyle(EntryButtonStyle(color: .black, foreground: .white))
                         NavigationLink("Continue with Email") { EmailEntryView() }
                             .buttonStyle(EntryButtonStyle(color: Color(.secondarySystemFill), foreground: indigo))
+                            .padding(.top, 8)
                         Button("Not Now") { store.enterDemo(provider: .guest) }
-                            .padding(.vertical, 18)
+                            .frame(minHeight: 50)
+                            .padding(.top, 14)
                     }
-                    .padding(.horizontal)
-                    .padding(.top, 80)
-                    .padding(.bottom, 24)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 32)
+                    .frame(width: geometry.size.width)
                     .frame(minHeight: geometry.size.height)
                 }
-                .clipped()
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .background(LinearGradient(colors: [indigo.opacity(0.10), Color(.systemBackground)],
-                                       startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            .background {
+                LinearGradient(stops: [
+                    .init(color: colorScheme == .light ? Color(red: 0.933, green: 0.933, blue: 1) : Color(.systemGroupedBackground), location: 0),
+                    .init(color: colorScheme == .light ? Color(red: 0.969, green: 0.969, blue: 0.988) : Color(.systemBackground), location: 0.55),
+                    .init(color: Color(.systemBackground), location: 1)
+                ], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            }
             .tint(indigo)
         }
+    }
+
+    private var logo: some View {
+        RoundedRectangle(cornerRadius: 29)
+            .fill(LinearGradient(
+                colors: [Color(red: 0.427, green: 0.388, blue: 1), Color(red: 0.227, green: 0.184, blue: 0.788)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ))
+            .frame(width: 128, height: 128)
+            .overlay { artwork("WelcomeLogoMarkManent", width: 93.75).offset(x: -1.25, y: 1.25) }
+            .shadow(color: indigo.opacity(0.35), radius: 16, y: 16)
+            .background {
+                // Decoration uses the icon as its anchor and does not set the column width.
+                ZStack {
+                    artwork("WelcomeAmbientGlow", width: 480).offset(x: 9, y: 20)
+                    artwork("WelcomeAmbientGlow2", width: 440).offset(x: 153, y: 132)
+                    artwork("WelcomeGlow", width: 340).offset(y: 0)
+                    artwork("WelcomeHaloRing", width: 420)
+                    artwork("WelcomeHaloRing1", width: 300)
+                }
+                .allowsHitTesting(false)
+            }
+            .accessibilityHidden(true)
     }
 }
 
 private struct EmailEntryView: View {
+    @Environment(ManentStore.self) private var store
     @State private var email = ""
+    @State private var requestedEmail: String?
+    @FocusState private var focused: Bool
 
     private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var valid: Bool {
-        let parts = address.split(separator: "@", omittingEmptySubsequences: false)
-        return parts.count == 2 && !parts[0].isEmpty && parts[1].contains(".")
-            && !address.contains(where: \.isWhitespace)
-    }
 
     var body: some View {
-        Form {
-            Section {
-                TextField("Email address", text: $email)
-                    .keyboardType(.emailAddress).textContentType(.emailAddress)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                NavigationLink("Continue") { VerifyEmailView(email: address) }
-                    .disabled(!valid)
-            } header: {
-                artwork("EmailSfSymbolEnvelope", width: 38).accessibilityHidden(true)
-            } footer: {
-                Text("Demo sign-in uses a local verification code.")
-            }
+        EmailLayout(title: "Continue with Email", subtitle: "We’ll email you a 6-digit code.") {
+            TextField("Email address", text: $email)
+                .keyboardType(.emailAddress).textContentType(.emailAddress)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .focused($focused)
+                .submitLabel(.go)
+                .onSubmit(sendCode)
+                .modifier(EntryField())
+        } controls: {
+            Button("Send Code", action: sendCode)
+                .buttonStyle(EntryButtonStyle(color: indigo, foreground: .white))
+                // The Send Code frame has a small leading/trailing inset difference.
+                .padding(.leading, 4).padding(.trailing, 12)
+                .disabled(!ManentStore.validDemoEmail(address))
         }
-        .navigationTitle("Continue with Email")
+        .navigationDestination(item: $requestedEmail) { VerifyEmailView(email: $0) }
+        .onAppear { focused = true }
+    }
+
+    private func sendCode() {
+        guard store.requestDemoCode(email: address) else { return }
+        requestedEmail = address
     }
 }
 
@@ -195,45 +231,98 @@ private struct VerifyEmailView: View {
     @Environment(ManentStore.self) private var store
     let email: String
     @State private var code = ""
-    @State private var invalid = false
+    @State private var status: String?
+    @FocusState private var focused: Bool
 
     var body: some View {
-        Form {
-            Section {
-                TextField("6-digit code", text: $code)
-                    .keyboardType(.numberPad).textContentType(.oneTimeCode)
-                    .onChange(of: code) { _, value in
-                        code = String(value.filter { "0123456789".contains($0) }.prefix(6))
-                        invalid = false
-                    }
-                Button("Verify") {
-                    if code == "123456" {
-                        store.enterDemo(provider: .email, email: email)
-                    } else {
-                        invalid = true
-                    }
+        EmailLayout(title: "Verify Your Email", subtitle: "Enter the 6-digit code we sent to\n\(email).") {
+            TextField("6-digit code", text: $code, prompt: Text(""))
+                .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                .focused($focused)
+                .onChange(of: code) { _, value in
+                    code = String(value.filter { "0123456789".contains($0) }.prefix(6))
+                    status = nil
                 }
-                .disabled(code.count != 6)
-                Button("Resend demo code") { code = ""; invalid = false }
-            } header: {
-                Text(email)
-            } footer: {
-                Text(invalid ? "Incorrect code. Use 123456 for the demo." : "Demo code: 123456")
+                .modifier(EntryField())
+        } controls: {
+            Button("Verify and Continue") {
+                if !store.verifyDemoCode(email: email, code: code) {
+                    status = "Incorrect verification code."
+                }
+            }
+            .buttonStyle(EntryButtonStyle(color: indigo, foreground: .white))
+            .disabled(code.count != 6)
+            .padding(.leading, 4).padding(.trailing, 12)
+            Button("Resend Code") {
+                guard store.requestDemoCode(email: email) else { return }
+                code = ""
+                status = "Demo code resent."
+                focused = true
+            }
+            .frame(minHeight: 50)
+            if let status {
+                Text(status).font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Verify Your Email")
+        .onAppear { focused = true }
     }
 }
 
-private struct EntryButtonStyle: ButtonStyle {
+private struct EmailLayout<Field: View, Controls: View>: View {
+    let title: String
+    let subtitle: String
+    @ViewBuilder let field: () -> Field
+    @ViewBuilder let controls: () -> Controls
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                artwork("EmailSfSymbolEnvelope", width: 60).accessibilityHidden(true)
+                Text(title).font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 12)
+                Text(subtitle)
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .frame(minHeight: 40, alignment: .top)
+                    .padding(.top, 8)
+                field()
+                    .padding(.top, 22)
+                VStack(spacing: 14, content: controls)
+                    .padding(.top, 22)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Color(.systemGroupedBackground))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarRole(.editor)
+        .tint(indigo)
+    }
+}
+
+private struct EntryField: ViewModifier {
+    func body(content: Content) -> some View {
+        content.font(.body)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+    }
+}
+
+struct EntryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
     let color: Color
     let foreground: Color
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(foreground)
-            .background(color, in: Capsule())
+            .foregroundStyle(isEnabled ? foreground : Color(.tertiaryLabel))
+            .background(isEnabled ? color : Color(.quaternarySystemFill), in: Capsule())
             .opacity(configuration.isPressed ? 0.78 : 1)
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum SearchScope: String, Codable, Sendable {
+enum SearchScope: String, Codable, Sendable, CaseIterable {
     case all, meetings, transcripts, actions
 }
 
