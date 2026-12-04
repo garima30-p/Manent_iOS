@@ -170,26 +170,6 @@ struct ProfileLink: View {
     }
 }
 
-struct ProfileView: View {
-    @Environment(ManentStore.self) private var store
-
-    var body: some View {
-        List {
-            Section("Personal") {
-                Text(store.person(store.currentPersonID)?.name ?? store.workspace.name)
-                LabeledContent("Workspace", value: store.workspace.name)
-                LabeledContent("Meetings", value: store.meetings.count.formatted())
-                LabeledContent("Open Actions", value: store.actions.filter { $0.status == .open }.count.formatted())
-            }
-            Section("Demo Session") {
-                Text(store.account?.email ?? store.account?.provider.rawValue.capitalized ?? "Guest")
-                Button("Back to Welcome") { store.signOut() }
-            }
-        }
-        .navigationTitle("Profile")
-    }
-}
-
 struct VidurPreview: View {
     @Environment(ManentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -217,8 +197,8 @@ struct VidurPreview: View {
                             if let source {
                                 Text("The launch date is pending the Q4 budget review.")
                                 Text("Sources").font(.caption).foregroundStyle(.secondary)
-                                if let segment = source.segmentIDs.first {
-                                    NavigationLink(value: AppRoute.transcript(source.meetingID, segment)) {
+                                if store.meeting(source.meetingID) != nil {
+                                    NavigationLink(value: AppRoute.meeting(source.meetingID)) {
                                         Label(store.meeting(source.meetingID)?.title ?? "Transcript", systemImage: "waveform")
                                             .foregroundStyle(.indigo)
                                     }

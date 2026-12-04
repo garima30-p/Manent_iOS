@@ -181,9 +181,9 @@ struct WelcomeView: View {
             .background {
                 // Decoration uses the icon as its anchor and does not set the column width.
                 ZStack {
-                    artwork("WelcomeAmbientGlow", width: 480).offset(x: 9, y: 20)
-                    artwork("WelcomeAmbientGlow2", width: 440).offset(x: 153, y: 132)
-                    artwork("WelcomeGlow", width: 340).offset(y: 0)
+                    artwork("WelcomeAmbientGlow", width: 480).blur(radius: 44).offset(x: 9, y: 20)
+                    artwork("WelcomeAmbientGlow2", width: 440).blur(radius: 48).offset(x: 153, y: 132)
+                    artwork("WelcomeGlow", width: 340).blur(radius: 26)
                     artwork("WelcomeHaloRing", width: 420)
                     artwork("WelcomeHaloRing1", width: 300)
                 }

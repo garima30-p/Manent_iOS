@@ -14,3 +14,22 @@
 - Tested onboarding and email, validation and resend, Meetings and the Create menu, scheduling form states, attendee and date navigation, pause, bookmark, resume, Finish and processing success. Save and tab switching were constrained by simulator accessibility. Record processing failure/retry, import metadata and cross-screen action data passed in the store test.
 - Added `PROJECT_STATE.md`, `PRODUCTION_LOG.md`, `UI_TRACKER.md`, and reporting instructions in `AGENTS.md`. Saved `Reports/Phase-1/SUMMARY.md`, `UI_COMPARISON.md`, `USER_FLOW.html`, `USER_FLOW.svg`, and 23 simulator PNGs.
 - Pending work includes Welcome layer effects, precise artwork and animation, authored recording notice and speaker review, several form and picker interactions, unvisited tabs, and runtime captures listed in the report. Phase 2 remains pending review.
+
+## 4 December 2026 · Phase 1 Figma recheck
+
+- Reopened the individual design references for 38 tracked Phase 1 frames and 11 recording recovery states. Reused the 23 prior simulator captures and reviewed the source for screens without captures.
+- Traced the linked storage alert to its recovery frame and confirmed both authored button destinations and durations. Documented the absent recovery behavior and the distinction between the short-recording alert and simulated minutes failure.
+- Added `Reports/Phase-1/FIGMA_RECHECK.md` and updated the screenshot comparison, tracker and project state. SwiftUI and Figma were read for comparison. No fresh runtime verification was performed.
+
+## 4 December 2026 · Implemented Phase 1 corrections
+
+- Implemented the recording notice and recovery overlays, scheduling pickers, speaker review, record tabs and associated mock interactions. Updated Welcome, All Meetings and Vidur’s source route.
+- Added RecordingNoticeView.swift, RecordingRecoveryView.swift, SchedulePickers.swift, SpeakerReviewView.swift and MeetingRecordView.swift. Updated App, store, identity model, existing feature views and the project’s Debug compilation condition.
+- Xcode built and ran the app on iPhone 17 Pro, iOS 26.2. The simulator verified both low-storage buttons and the notice, selected recovery choices, people selection, speaker assignment, review actions, private confirmation and failure-to-transcript.
+- Ran the standalone store smoke test. It checked failed-job retry, transcript identity, speaker assignment, action acceptance, contact scheduling, mock sharing and short/recovered recording behavior. Date selection, schedule Save, retry from the simulator transcript, additional recovery choices and formal minutes fidelity remain open.
+- Captured and inspected 15 new PNGs and updated the existing HTML and portable SVG flow maps, UI comparison, recheck, project state and tracker. The original Figma file was read-only.
+
+## 4 December 2026 · Profile landing correction
+
+- Replaced the temporary Profile in SearchView.swift with a dedicated ProfileView.swift, edit screen and local account view. Updated the identity model and shared store for editable demo profile fields, photo and local preferences.
+- Checked the original light, dark, Name and Title, and Account frames. The corrected build launched in Xcode on iPhone 17 Pro. The visible toolbar avatar was missing from the simulator accessibility tree and the simulator rejected the coordinate action. Profile screenshot and interaction verification remain open.

@@ -5,13 +5,13 @@
 :root{font-family:system-ui,sans-serif;color:#17243b;background:#eef2f9}
 body{margin:0}header{position:sticky;top:0;z-index:1;background:#fff;padding:12px 18px;border-bottom:1px solid #cdd7e7;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 button,input{font:inherit}button{border:1px solid #a3b6d6;background:#f9fbff;border-radius:6px;padding:5px 10px;color:#183975}
-main{overflow:auto;padding:12px 16px}object{display:block;width:1512px;height:3890px}a{color:#2055b6}output{min-width:3em}
+main{overflow:auto;padding:12px 16px}object{display:block;width:1512px;height:6100px}a{color:#2055b6}output{min-width:3em}
 </style>
 <header><strong>Manent · Phase 1</strong><button type="button" id="fit">Fit width</button><button type="button" id="minus" aria-label="Zoom out">−</button><input id="zoom" type="range" min="25" max="200" step="1" value="75" aria-label="Zoom"><button type="button" id="plus" aria-label="Zoom in">+</button><output id="value" for="zoom"></output><a href="USER_FLOW.svg">Open portable SVG</a><a href="UI_COMPARISON.md">Comparison and verification</a></header>
 <main id="canvas"><object id="diagram" type="image/svg+xml" data="USER_FLOW.svg" aria-label="Manent visual user flow"><a href="USER_FLOW.svg">Open the visual flow map</a></object></main>
 <script>
 const slider=document.querySelector('#zoom'), diagram=document.querySelector('#diagram'), value=document.querySelector('#value');
-function render() { const scale=Number(slider.value)/100; diagram.style.width=(1512*scale)+'px'; diagram.style.height=(3890*scale)+'px'; value.textContent=slider.value+'%'; }
+function render() { const scale=Number(slider.value)/100; diagram.style.width=(1512*scale)+'px'; diagram.style.height=(6100*scale)+'px'; value.textContent=slider.value+'%'; }
 function fit() { slider.value=Math.floor((document.documentElement.clientWidth-32)/1512*100); render(); }
 slider.addEventListener('input',render); document.querySelector('#fit').onclick=fit;
 document.querySelector('#minus').onclick=()=>{slider.value=Number(slider.value)-10;render();};

@@ -1,5 +1,7 @@
 # Phase 1 UI comparison
 
+See the [4 December frame and prototype recheck](FIGMA_RECHECK.md) for the linked storage alert and current parity gaps.
+
 Screenshots below came from Simulator’s Save Screen command on iPhone 17 Pro, iOS 26.2, on 3 December 2026. References link to individual Figma frames. The Figma project is unchanged.
 
 The simulator rendered these screens, and the table identifies which controls were tested. Partial means that the screenshot or tested controls revealed differences or left other states unchecked. Screens without captures are listed separately.
@@ -164,7 +166,7 @@ Processing opened the shared record. Segmented views, speaker review and sharing
 
 ![22-record-ready](Screenshots/22-record-ready.png)
 
-## Captures still required
+## Captures pending in the 3 December baseline
 
 | Screen | Figma node | Interaction verification | Outstanding correction |
 |---|---|---|---|
@@ -198,3 +200,37 @@ Processing opened the shared record. Segmented views, speaker review and sharing
 - Simulator AX exposed the native app tab bar as a single container in this run and omitted some visible navigation toolbar controls. A coordinate action also returned noWindowsAvailable. This limited save, tab switching, and coverage of Actions, Search, Vidur, Profile and related dark states.
 - The Welcome icon position and 16-point provider inset were checked relative to the simulated frame. Ambient rings and blur still differ. The screenshots show a hard cyan form and reduced ring visibility. This is a remaining correction.
 - The simulator was connected to a hardware keyboard for the sign-in walkthrough. Actual software keyboard and QuickType visual states remain unverified. There is no simulator screenshot for any pending screen in this report.
+
+## 4 December corrected screens
+
+The original captures above are the pre-correction walkthrough. These new iPhone 17 Pro images show only newly implemented or corrected screens. The DEBUG recovery scenarios do not alter device conditions.
+
+![welcome glow](Screenshots/24-welcome-glow.png)
+
+![recording notice](Screenshots/25-recording-notice.png)
+
+![speaker review](Screenshots/26-speaker-review.png)
+
+![meeting record](Screenshots/27-meeting-record.png)
+
+![record actions](Screenshots/28-record-actions.png)
+
+![keep private](Screenshots/29-keep-private.png)
+
+![share recipients](Screenshots/30-share-recipients.png)
+
+![schedule date popover](Screenshots/31-schedule-date-popover.png)
+
+![schedule people](Screenshots/32-schedule-people.png)
+
+![storage alert](Screenshots/33-storage-alert.png)
+
+![phone call paused](Screenshots/34-phone-call-paused.png)
+
+![low battery](Screenshots/35-low-battery.png)
+
+![microphone changed](Screenshots/36-microphone-changed.png)
+
+![minutes failure](Screenshots/37-minutes-failure.png)
+
+![unclear transcript](Screenshots/38-unclear-transcript.png)

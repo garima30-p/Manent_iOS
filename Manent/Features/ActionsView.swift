@@ -248,7 +248,7 @@ struct ActionDetailView: View {
     }
 }
 
-private struct ActionEditor: View {
+struct ActionEditor: View {
     @Environment(ManentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let actionID: UUID?
@@ -258,10 +258,10 @@ private struct ActionEditor: View {
     @State private var dueAt: Date?
     @State private var notes: String
 
-    init(action: ActionItem?, defaultOwnerID: UUID?) {
+    init(action: ActionItem?, defaultOwnerID: UUID?, defaultMeetingID: UUID? = nil) {
         actionID = action?.id
         _title = State(initialValue: action?.title ?? "")
-        _meetingID = State(initialValue: action?.meetingID)
+        _meetingID = State(initialValue: action?.meetingID ?? defaultMeetingID)
         _ownerID = State(initialValue: action == nil ? defaultOwnerID : action?.ownerID)
         _dueAt = State(initialValue: action?.dueAt)
         _notes = State(initialValue: action?.notes ?? "")

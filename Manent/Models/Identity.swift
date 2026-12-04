@@ -53,4 +53,8 @@ struct Person: Entity {
     var avatarAsset: String?
     var colorToken: String?
     var contactIdentifier: String?
+    var phone: String?
+    var prefix: String?
+    var designation: String?
+    var directorID: String?
 }

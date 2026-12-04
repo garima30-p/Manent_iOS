@@ -1,32 +1,33 @@
 # Manent project state
 
-Updated 3 December 2026.
+Updated 4 December 2026.
 
 ## Current phase
 
-Phase 1 stabilization. Phase 2 is pending user approval.
+Phase 1 corrections continue. Phase 2 is pending user approval.
 
-## Completed and partially implemented
+## Latest implementation
 
-- Xcode 26.2 builds the SwiftUI iPhone target for iOS 26.0 and later. The latest confirmed simulator launch used iPhone 17 Pro running iOS 26.2.
-- One observable store supplies mock identity, settings, meeting and participant data, actions, local search, recording metadata and processing state.
-- Simulator checks covered onboarding Continue and Get Started, Welcome to email, mail input validation, invalid code, resend, valid code into Meetings, See All, the Create menu, scheduling form states, attendee selection, date page, Up Next, simulated recording controls, and finish through processing.
-- Action creation and edit, search, import, reminder, and processing failure/retry were checked in the store. Individual Actions, Search, Vidur, Profile, audio-import and dark tab states still need a simulator walkthrough.
-- Phase 1 evidence includes 23 original simulator PNGs and two flow map formats. The tracker records 38 of 266 Figma frames with at least partial implementation.
+- Added Recording Notice, DEBUG-only simulated capture recovery, date overlay and contacts sheet, staged processing with retry, and a speaker review screen.
+- Added the meeting record segments, review controls, linked evidence, private minutes, and simulated recipient selection and sharing. Kept state in `ManentStore`.
+- Corrected All Meetings’ route to the Search tab, Vidur’s first evidence route, and part of the Welcome glow treatment.
+- Added 15 new simulator PNGs. The [comparison](Reports/Phase-1/UI_COMPARISON.md) and updated visual map retain the previous captures as a baseline.
+- Xcode 26.2 built and launched on iPhone 17 Pro, iOS 26.2. Store smoke tests passed for recovery, retry, speaker completion, suggestions, contact scheduling, and local sharing.
 
-## Known issues and limitations
+## Simulator results
 
-- Welcome alignment is centered. Core SVG glow and ring rendering still differs from Figma. Onboarding illustrations, native menu order, modal layouts and software keyboards need fidelity verification.
-- Scheduling uses native forms where the prototype shows popovers. Some toolbar controls were visible but absent from the available simulator accessibility tree. The tab bar appeared as one container.
-- The mock recording route skips the authored Recording notice and speaker review. Audio import retains metadata only. The file picker, contribution notes, photo states and recovery controls need more tests.
-- Minutes and Profile have compact views. Full record sections, settings routes, formal minutes, signing/share/delivery, voice memory, and cloud backup are pending.
-- The shared store is in-memory. Signing out resets the demo workspace. Real authentication, recording, email, calendar, AI, and cloud integrations remain outside the mock.
-- Xcode emitted an empty dSYM warning for the simulator executable. The shell could not connect to CoreSimulator. Xcode’s native app successfully built and launched the project.
+- Verified notice cancel and manual-consent start, date popover presentation, contact selection into the draft, storage alert continue and finish, phone call resume, battery continue, and microphone acknowledgment.
+- Verified named speaker then Done, actions review, accepting and dismissing suggestions, keeping minutes private, recipient-sheet presentation, and opening the transcript after minutes failure.
+- Calendar selection and scheduling Save, no-sound recovery, additional recovery choices, retry interaction, full record tools, and dark tabs still need runtime checks.
 
-## Architecture
+## Known limits
 
-`ManentApp` owns and injects `ManentStore`. Independent navigation stacks carry record IDs. Draft values stay local to a view until Save. Models are grouped by domain. Deterministic data lives in `DemoData.swift`. The Figma design and its authored prototype reactions are the UI reference. Record missing or inaccessible connections before implementing a new route.
+All state is in memory. The app simulates audio, delivery and device interruptions. Storage exhaustion and restart recovery are not implemented. Native controls, notices, playback and nested record destinations still have visual or workflow differences from Figma. Full formal minutes, signing, delivery, Profile and integration variants remain pending. See [the checklist](Reports/Phase-1/FIGMA_RECHECK.md) and [the UI tracker](UI_TRACKER.md).
 
-## Next work
+## Architecture and next work
 
-Complete the remaining Phase 1 interactions and capture states, starting with save, Actions/Search navigation, dark tabs, software keyboard screenshots, and the recording notice. Resolve the outstanding per-frame differences in [UI_TRACKER.md](UI_TRACKER.md) and [UI_COMPARISON.md](Reports/Phase-1/UI_COMPARISON.md). Keep Phase 2 pending approval.
+`ManentApp` injects one observable store. Views keep drafts and presentation state, and persisted demo records are addressed by ID. Run the remaining Phase 1 simulator checks, close per-frame fidelity gaps, and keep Phase 2 pending approval.
+
+## Profile landing correction
+
+Profile now uses the Figma avatar, identity header, stat cards and grouped settings. The displayed numbers come from the demo store. Name and Title and Account are connected. Several nested settings remain pending. The build launched, but the simulator automation did not expose or activate the toolbar avatar.

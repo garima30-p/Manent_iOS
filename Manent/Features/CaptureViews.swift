@@ -9,6 +9,7 @@ struct DemoCaptureView: View {
     @State private var note = ""
     @State private var showNote = false
     @State private var confirmFinish = false
+    @State private var checkMicrophone = false
     @State private var photo: PhotosPickerItem?
     @FocusState private var noteFocused: Bool
 
@@ -21,9 +22,15 @@ struct DemoCaptureView: View {
                 let seconds = session?.duration(at: context.date) ?? 0
                 ScrollView {
                     VStack(spacing: 20) {
-                        Text(session?.title ?? "Recording")
-                            .font(.largeTitle.bold())
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            Text(session?.title ?? "Recording").font(.largeTitle.bold())
+                            Spacer()
+                            #if DEBUG
+                            if session?.issue == nil {
+                                debugIssuePicker
+                            }
+                            #endif
+                        }
                         Label(session?.resumedAt == nil ? "Paused" : "Recording", systemImage: "circle.fill")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(session?.resumedAt == nil ? Color.orange : .red)
@@ -124,17 +131,69 @@ struct DemoCaptureView: View {
             .alert("Finish Recording?", isPresented: $confirmFinish) {
                 Button("Cancel", role: .cancel) { confirmFinish = false }
                 Button("Finish") {
-                    if let id = store.finishActiveDemoCapture() {
-                        onFinish?(id)
-                        dismiss()
-                    }
+                    finish()
                 }
             } message: {
                 Text("Your recording will be saved on this iPhone.")
             }
         }
+        .overlay {
+            if let issue = store.capture?.issue, !checkMicrophone {
+                RecordingRecoveryView(
+                    issue: issue, title: store.capture?.title ?? "Recording",
+                    resume: { store.dismissRecordingIssue(resume: $0) },
+                    finish: { finish() },
+                    keepVoiceNote: { finish(asVoiceNote: true) },
+                    delete: { store.discardDemoCapture(); dismiss() },
+                    checkMic: { checkMicrophone = true }
+                )
+            }
+        }
+        .fullScreenCover(isPresented: $checkMicrophone) {
+            NavigationStack {
+                VStack(spacing: 18) {
+                    Image(systemName: "mic").font(.system(size: 56))
+                    Text("Microphone check").font(.largeTitle.bold())
+                    Text("Speak normally so Manent can check the microphone.").foregroundStyle(.secondary)
+                    ProgressView(value: 0.6)
+                    Button("Skip Test") { store.dismissRecordingIssue(); checkMicrophone = false }
+                    Button("Continue") { store.dismissRecordingIssue(); checkMicrophone = false }
+                        .buttonStyle(.borderedProminent)
+                }
+                .multilineTextAlignment(.center)
+                .padding(28)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Back", systemImage: "chevron.left") { checkMicrophone = false }
+                    }
+                }
+            }
+        }
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled()
+    }
+
+    #if DEBUG
+    private var debugIssuePicker: some View {
+        Menu("Simulate recording issue", systemImage: "ladybug") {
+            Button("Storage almost full") { store.simulateRecordingIssue(.lowStorage) }
+            Button("Low battery") { store.simulateRecordingIssue(.lowBattery) }
+            Button("Phone call") { store.simulateRecordingIssue(.phoneCall) }
+            Button("Microphone changed") { store.simulateRecordingIssue(.microphoneChanged) }
+            Button("No sound") { store.simulateRecordingIssue(.noSound) }
+            Button("Very short recording") { store.simulateRecordingIssue(.veryShort) }
+            Button("Recovered after close") { store.simulateRecordingIssue(.recoveredAfterClose) }
+            Button("Fail minutes on Finish") { store.showDemoProcessingFailure = true; confirmFinish = true }
+        }
+        .labelStyle(.iconOnly)
+    }
+    #endif
+
+    private func finish(asVoiceNote: Bool = false) {
+        if let id = store.finishActiveDemoCapture(asVoiceNote: asVoiceNote) {
+            if !asVoiceNote { onFinish?(id) }
+            dismiss()
+        }
     }
 
     private func time(_ seconds: Double) -> String {
@@ -241,6 +300,8 @@ struct DemoProcessingView: View {
             }
             Section("Progress") {
                 Label("Recording saved", systemImage: "checkmark.circle.fill")
+                LabeledContent("Transcript", value: job.progress >= 0.4 ? "Done" : "Working")
+                LabeledContent("Speakers found", value: job.progress >= 0.6 ? "\(store.speakerTracks.filter { $0.meetingID == job.meetingID }.count) voices" : "Waiting")
                 LabeledContent("Minutes, decisions, actions", value: job.state == .failed ? "Failed" : "Working")
             }
             if job.state == .failed {
@@ -249,6 +310,11 @@ struct DemoProcessingView: View {
                         .buttonStyle(EntryButtonStyle(color: .indigo, foreground: .white))
                 }
                 .listRowBackground(Color.clear)
+                NavigationLink("Open Transcript") { MeetingTranscriptView(meetingID: job.meetingID) }
+            } else if job.progress >= 0.6 {
+                Section("Next") {
+                    NavigationLink("Name the last voice") { SpeakerReviewView(meetingID: job.meetingID) }
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -257,7 +323,7 @@ struct DemoProcessingView: View {
             let start = Int(job.progress * 5)
             guard start < 5 else { return }
             for step in (start + 1)...5 {
-                do { try await Task.sleep(for: .milliseconds(360)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(850)) } catch { return }
                 store.updateDemoProcessing(for: job.meetingID, progress: Double(step) / 5)
             }
         }

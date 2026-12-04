@@ -2,10 +2,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct MeetingsView: View {
+    var openSearch: () -> Void = {}
     @Environment(ManentStore.self) private var store
     @State private var showSchedule = false
     @State private var allMeetings: MeetingListSection?
     @State private var showCapture = false
+    @State private var showNotice = false
+    @State private var startAfterNotice = false
     @State private var showImportPicker = false
     @State private var importFile: ImportFile?
     @State private var processedMeeting: UUID?
@@ -61,8 +64,11 @@ struct MeetingsView: View {
         .overlay(alignment: .bottomTrailing) {
             Menu {
                 Button("New Recording", systemImage: "mic") {
-                    store.beginDemoCapture(meetingID: nil, title: "New Recording")
-                    showCapture = true
+                    if store.capture != nil || store.skipsRecordingNotice {
+                        startCapture()
+                    } else {
+                        showNotice = true
+                    }
                 }
                 Button("Schedule Meeting", systemImage: "calendar.badge.plus") { showSchedule = true }
                 Button("Import Audio", systemImage: "square.and.arrow.down") { showImportPicker = true }
@@ -83,11 +89,16 @@ struct MeetingsView: View {
         .sheet(item: $importFile) { file in
             DemoImportView(filename: file.name) { processedMeeting = $0 }
         }
+        .sheet(isPresented: $showNotice, onDismiss: {
+            if startAfterNotice { startAfterNotice = false; startCapture() }
+        }) {
+            RecordingNoticeView { startAfterNotice = true }
+        }
         .fullScreenCover(isPresented: $showCapture) {
             DemoCaptureView { processedMeeting = $0 }
         }
         .fullScreenCover(item: $allMeetings) { section in
-            AllMeetingsView(section: section)
+            AllMeetingsView(section: section, onSearch: { allMeetings = nil; openSearch() })
         }
         .safeAreaInset(edge: .top) {
             if let capture = store.capture {
@@ -104,6 +115,11 @@ struct MeetingsView: View {
         .navigationDestination(item: $processedMeeting) { id in
             MeetingDetailView(id: id)
         }
+    }
+
+    private func startCapture() {
+        store.beginDemoCapture(meetingID: nil, title: "New Recording")
+        showCapture = true
     }
 
     private func sectionTitle(_ title: String, section: MeetingListSection) -> some View {
@@ -243,7 +259,7 @@ private struct AllMeetingsView: View {
     @Environment(ManentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State var section: MeetingListSection
-    @State private var query = ""
+    let onSearch: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -255,14 +271,27 @@ private struct AllMeetingsView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
                 Section {
-                    ForEach((section == .upcoming ? store.upcoming : store.recent).filter {
-                        query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
-                    }) { meeting in
+                    ForEach(section == .upcoming ? store.upcoming : store.recent) { meeting in
                         NavigationLink(value: AppRoute.meeting(meeting.id)) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(meeting.title)
+                            HStack(spacing: 16) {
                                 if let date = meeting.scheduledStart ?? meeting.actualStart {
-                                    Text(date, format: .dateTime.weekday(.abbreviated).day().hour().minute())
+                                    VStack(spacing: 0) {
+                                        Text(date.formatted(.dateTime.month(.abbreviated)).uppercased())
+                                            .font(.caption2.weight(.semibold)).foregroundStyle(.red)
+                                        Text(date.formatted(.dateTime.day())).font(.headline)
+                                    }
+                                    .frame(width: 38, height: 42)
+                                    .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(meeting.title)
+                                    Text(meeting.recurrence?.frequency == .weekly ? "Repeats weekly" :
+                                         "\(store.participants.filter { $0.meetingID == meeting.id }.count) people")
+                                        .font(.subheadline).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if let date = meeting.scheduledStart ?? meeting.actualStart {
+                                    Text(date, format: .dateTime.hour().minute())
                                         .font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
@@ -271,7 +300,6 @@ private struct AllMeetingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .searchable(text: $query, prompt: "Meetings")
             .navigationTitle("All Meetings")
             .navigationBarTitleDisplayMode(.inline)
             .appDestinations()
@@ -279,15 +307,19 @@ private struct AllMeetingsView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Back", systemImage: "chevron.left") { dismiss() }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Search", systemImage: "magnifyingglass", action: onSearch)
+                }
             }
         }
     }
 }
 
-private struct ScheduleView: View {
+struct ScheduleView: View {
     @Environment(ManentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let meetingID: UUID?
+    let previousMeetingID: UUID?
     @State private var title: String
     @State private var start: Date
     @State private var end: Date
@@ -295,10 +327,14 @@ private struct ScheduleView: View {
     @State private var addToCalendar: Bool
     @State private var people: Set<UUID>
     @State private var agenda: String
+    @State private var showDates = false
+    @State private var showPeople = false
 
-    init(meeting: Meeting? = nil, people: Set<UUID> = [], agenda: String = "") {
+    init(meeting: Meeting? = nil, previousMeetingID: UUID? = nil, suggestedTitle: String = "",
+         people: Set<UUID> = [], agenda: String = "") {
         meetingID = meeting?.id
-        _title = State(initialValue: meeting?.title ?? "")
+        self.previousMeetingID = previousMeetingID
+        _title = State(initialValue: meeting?.title ?? suggestedTitle)
         _start = State(initialValue: meeting?.scheduledStart ?? DemoData.now.addingTimeInterval(3600))
         _end = State(initialValue: meeting?.scheduledEnd ?? DemoData.now.addingTimeInterval(6300))
         _recurrence = State(initialValue: meeting?.recurrence?.frequency ?? .none)
@@ -312,13 +348,17 @@ private struct ScheduleView: View {
             Form {
                 Section("Meeting") { TextField("Title", text: $title) }
                 Section {
-                    NavigationLink {
-                        Form {
-                            DatePicker("Starts", selection: $start)
-                            DatePicker("Ends", selection: $end)
-                        }.navigationTitle("Date & Time")
-                    } label: {
-                        Label("Date & Time", systemImage: "calendar")
+                    Button { showDates = true } label: {
+                        LabeledContent {
+                            Text(start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
+                                .foregroundStyle(.indigo)
+                        } label: {
+                            Label("Date", systemImage: "calendar")
+                        }
+                    }
+                    .popover(isPresented: $showDates, arrowEdge: .top) {
+                        ScheduleDatePicker(start: $start, end: $end)
+                            .presentationCompactAdaptation(.popover)
                     }
                     Picker(selection: $recurrence) {
                         Text("Never").tag(RepeatFrequency.none)
@@ -345,14 +385,7 @@ private struct ScheduleView: View {
                         LabeledContent(organizer.name, value: "Organizer")
                     }
                     ForEach(store.people.filter { people.contains($0.id) }) { Text($0.name) }
-                    NavigationLink {
-                        List(store.people.filter { $0.id != store.currentPersonID }) { person in
-                            Toggle(person.name, isOn: Binding(get: { people.contains(person.id) }, set: { selected in
-                                if selected { people.insert(person.id) } else { people.remove(person.id) }
-                            }))
-                        }
-                        .navigationTitle("Add People")
-                    } label: {
+                    Button { showPeople = true } label: {
                         Label("Add People", systemImage: "plus")
                     }
                 }
@@ -361,6 +394,7 @@ private struct ScheduleView: View {
                         .accessibilityHint("Demo only")
                 }
             }
+            .sheet(isPresented: $showPeople) { SchedulePeoplePicker(selection: $people) }
             .navigationTitle(meetingID == nil ? "New Meeting" : "Edit Meeting")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -368,7 +402,7 @@ private struct ScheduleView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", systemImage: "checkmark") {
                         if store.schedule(id: meetingID, title: title, start: start, end: end, repeatFrequency: recurrence,
-                                          people: people, addToCalendar: addToCalendar, agenda: agenda) { dismiss() }
+                                          people: people, addToCalendar: addToCalendar, agenda: agenda, previousMeetingID: previousMeetingID) { dismiss() }
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.indigo)
@@ -385,6 +419,8 @@ struct MeetingDetailView: View {
     let id: UUID
     @State private var showEdit = false
     @State private var showCapture = false
+    @State private var showNotice = false
+    @State private var startAfterNotice = false
     @State private var showVidur = false
 
     var body: some View {
@@ -393,52 +429,10 @@ struct MeetingDetailView: View {
                 DemoProcessingView(job: job).navigationTitle(meeting.title)
             } else if meeting.state == .scheduled {
                 preparation(for: meeting)
+            } else if meeting.state == .needsSpeakerReview && store.jobs.contains(where: { $0.meetingID == id }) {
+                SpeakerReviewView(meetingID: id, staysOnRecord: true)
             } else {
-            List {
-                if let start = meeting.actualStart ?? meeting.scheduledStart {
-                    Section("Meeting Details") { Text(start.formatted(date: .abbreviated, time: .shortened)) }
-                }
-                let attendees = store.participants.filter { $0.meetingID == id }
-                if !attendees.isEmpty {
-                    Section("People") {
-                        ForEach(attendees) { participant in
-                            if let person = store.person(participant.personID) { Text(person.name) }
-                        }
-                    }
-                }
-                if let minutes = store.currentMinutes(for: id) {
-                    Section(minutes.state == .draft ? "Draft Minutes" : "Minutes") {
-                        ForEach(minutes.sections) { section in
-                            Text(section.body)
-                            ForEach(store.evidence.filter { section.evidenceIDs.contains($0.id) }) { evidence in
-                                if let segment = evidence.segmentIDs.first {
-                                    NavigationLink("View source", value: AppRoute.transcript(id, segment))
-                                }
-                            }
-                        }
-                    }
-                }
-                Section("Actions") {
-                    let actions = store.actions(for: id)
-                    if actions.isEmpty { Text("No actions").foregroundStyle(.secondary) }
-                    ForEach(actions) { action in
-                        NavigationLink(action.title, value: AppRoute.action(action.id))
-                    }
-                }
-                let decisions = store.decisions.filter { $0.meetingID == id }
-                if !decisions.isEmpty {
-                    Section("Decisions") { ForEach(decisions) { Text($0.text) } }
-                }
-                let transcript = store.transcripts.filter { $0.meetingID == id && !$0.excluded }
-                if !transcript.isEmpty {
-                    Section("Transcript") {
-                        ForEach(transcript) { line in
-                            NavigationLink(line.text, value: AppRoute.transcript(id, line.id))
-                        }
-                    }
-                }
-            }
-            .navigationTitle(meeting.title)
+                MeetingRecordView(meeting: meeting)
             }
         } else {
             ContentUnavailableView("Meeting unavailable", systemImage: "calendar")
@@ -482,8 +476,11 @@ struct MeetingDetailView: View {
         }
         .safeAreaInset(edge: .bottom) {
             Button("Start Recording") {
-                store.beginDemoCapture(meetingID: id, title: meeting.title)
-                showCapture = true
+                if store.capture != nil || store.skipsRecordingNotice {
+                    startCapture(meeting)
+                } else {
+                    showNotice = true
+                }
             }
                 .buttonStyle(EntryButtonStyle(color: .indigo, foreground: .white))
                 .padding(.horizontal, 23)
@@ -493,9 +490,19 @@ struct MeetingDetailView: View {
             ScheduleView(meeting: meeting, people: Set(attendees.map(\.personID)), agenda: store.meetingAgendas[id] ?? "")
         }
         .sheet(isPresented: $showVidur) { VidurPreview() }
+        .sheet(isPresented: $showNotice, onDismiss: {
+            if startAfterNotice { startAfterNotice = false; startCapture(meeting) }
+        }) {
+            RecordingNoticeView { startAfterNotice = true }
+        }
         .fullScreenCover(isPresented: $showCapture) {
             DemoCaptureView()
         }
+    }
+
+    private func startCapture(_ meeting: Meeting) {
+        store.beginDemoCapture(meetingID: id, title: meeting.title)
+        showCapture = true
     }
 
 }

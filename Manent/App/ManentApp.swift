@@ -35,23 +35,25 @@ enum AppRoute: Hashable {
 }
 
 struct MainTabs: View {
+    private enum MainTab: Hashable { case meetings, actions, search }
+    @State private var selection = MainTab.meetings
     @State private var meetingsPath: [AppRoute] = []
     @State private var actionsPath: [AppRoute] = []
     @State private var searchPath: [AppRoute] = []
 
     var body: some View {
-        TabView {
-            Tab("Meetings", systemImage: "calendar") {
+        TabView(selection: $selection) {
+            Tab("Meetings", systemImage: "calendar", value: MainTab.meetings) {
                 NavigationStack(path: $meetingsPath) {
-                    MeetingsView().appDestinations()
+                    MeetingsView(openSearch: { selection = .search }).appDestinations()
                 }
             }
-            Tab("Actions", systemImage: "checklist") {
+            Tab("Actions", systemImage: "checklist", value: MainTab.actions) {
                 NavigationStack(path: $actionsPath) {
                     ActionsView().appDestinations()
                 }
             }
-            Tab(role: .search) {
+            Tab(value: MainTab.search, role: .search) {
                 NavigationStack(path: $searchPath) {
                     SearchView().appDestinations()
                 }
