@@ -28,6 +28,10 @@ All state is in memory. The app simulates audio, delivery and device interruptio
 
 `ManentApp` injects one observable store. Views keep drafts and presentation state, and persisted demo records are addressed by ID. Run the remaining Phase 1 simulator checks, close per-frame fidelity gaps, and keep Phase 2 pending approval.
 
+## View-oriented refactor
+
+On `refactor/view-oriented-layout`, app entry and tabs are under `App/`, typed destinations under `Navigation/`, screens and editors under `Views/`, and shared UI under `Components/`. The [file map](Reports/Architecture-Handover/FILE_MAP.md) tracks each move. The baseline and final Debug builds launched on iPhone 17 Pro, iOS 26.2. See [refactor verification](Reports/Architecture-Handover/IMPLEMENTATION_STATUS.md#view-oriented-refactor-verification) for the simulator smoke checks and their limits.
+
 ## Profile landing correction
 
 Profile now uses the Figma avatar, identity header, stat cards and grouped settings. The displayed numbers come from the demo store. Name and Title and Account are connected. Several nested settings remain pending. The build launched, but the simulator automation did not expose or activate the toolbar avatar.

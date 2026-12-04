@@ -33,3 +33,10 @@
 
 - Replaced the temporary Profile in SearchView.swift with a dedicated ProfileView.swift, edit screen and local account view. Updated the identity model and shared store for editable demo profile fields, photo and local preferences.
 - Checked the original light, dark, Name and Title, and Account frames. The corrected build launched in Xcode on iPhone 17 Pro. The visible toolbar avatar was missing from the simulator accessibility tree and the simulator rejected the coordinate action. Profile screenshot and interaction verification remain open.
+
+## 4 December 2026 · View-oriented refactor
+
+- Created `refactor/view-oriented-layout` from the current work. Split the app into App, Navigation, Views and Components. Preserved app state, domain models, fixtures, assets, presentation code and DEBUG simulation.
+- Confirmed the renamed source folder built. Corrected a lost file-scoped entry color during the split, then replayed the extraction checkpoints with Swift 6 type-checks. Xcode built and ran the original and final layouts on iPhone 17 Pro, iOS 26.2.
+- Replayed onboarding, guest entry and scheduling. Also checked the scheduling pickers, recording notice, DEBUG storage recovery, processing, speaker assignment, record and evidence sheet. The [verification record](Reports/Architecture-Handover/IMPLEMENTATION_STATUS.md#view-oriented-refactor-verification) lists paths still awaiting new runtime checks.
+- Updated the architecture handover, exact source bundle, [file map](Reports/Architecture-Handover/FILE_MAP.md) and UI tracker references. Prior phase evidence remains available.
