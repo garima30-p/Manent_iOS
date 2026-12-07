@@ -31,3 +31,7 @@ All state is in memory. The app simulates audio, delivery and device interruptio
 ## Profile landing correction
 
 Profile now uses the Figma avatar, identity header, stat cards and grouped settings. The displayed numbers come from the demo store. Name and Title and Account are connected. Several nested settings remain pending. The build launched, but the simulator automation did not expose or activate the toolbar avatar.
+
+## Swift source layout
+
+The app target contains 53 Swift files across `App`, `Views`, `Components`, `Navigation`, `Models`, `Store`, and `MockData`. The top-level `DomainModels.swift` is a reference outside the app target. Xcode discovers sources through its synchronized `Manent` folder. This refactor moved existing declarations and widened file-private access where split files share a declaration. Source equivalence and target membership were checked on Windows. The Xcode build and simulator flows have not been rerun for this layout.

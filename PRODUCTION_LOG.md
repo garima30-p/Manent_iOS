@@ -33,3 +33,8 @@
 
 - Replaced the temporary Profile in SearchView.swift with a dedicated ProfileView.swift, edit screen and local account view. Updated the identity model and shared store for editable demo profile fields, photo and local preferences.
 - Checked the original light, dark, Name and Title, and Account frames. The corrected build launched in Xcode on iPhone 17 Pro. The visible toolbar avatar was missing from the simulator accessibility tree and the simulator rejected the coordinate action. Profile screenshot and interaction verification remain open.
+
+## 7 December 2026 · Phase 1 source organization
+
+- Split the app entry, combined screen files, and navigation declarations into 53 Swift files. Updated the UI tracker paths and preserved its verification statuses.
+- Compared moved declarations with the prior source and checked the synchronized target configuration. Xcode and the iOS Simulator were unavailable on the Windows environment.
