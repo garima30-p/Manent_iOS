@@ -1,7 +1,0 @@
-import SwiftUI
-
-extension Person {
-    var profileDisplayName: String {
-        [prefix, name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
-    }
-}
