@@ -27,3 +27,10 @@ struct MainTabs: View {
         }
     }
 }
+
+#Preview {
+    let store = ManentStore()
+    store.enterDemo(provider: .guest)
+    return MainTabs()
+        .environment(store)
+}

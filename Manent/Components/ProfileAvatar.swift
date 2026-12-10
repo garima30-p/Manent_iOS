@@ -23,3 +23,8 @@ struct ProfileAvatar: View {
         .accessibilityHidden(true)
     }
 }
+
+#Preview {
+    ProfileAvatar(name: "Garima Pant", photo: nil)
+        .padding()
+}

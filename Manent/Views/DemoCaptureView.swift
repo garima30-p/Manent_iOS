@@ -200,7 +200,7 @@ struct DemoCaptureView: View {
         let whole = Int(seconds)
         return String(format: "%02d:%02d", whole / 60, whole % 60)
     }
-
+ 
     private func roundButton(_ label: String, icon: String, color: Color, foreground: Color = .white,
                              size: CGFloat = 56, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -211,4 +211,11 @@ struct DemoCaptureView: View {
         }
         .accessibilityLabel(label)
     }
+}
+
+#Preview {
+    let store = ManentStore()
+    store.beginDemoCapture(meetingID: nil, title: "Design review")
+    return DemoCaptureView()
+        .environment(store)
 }

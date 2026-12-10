@@ -85,3 +85,15 @@ struct RecordingRecoveryView: View {
             ))
     }
 }
+
+#Preview {
+    RecordingRecoveryView(
+        issue: .phoneCall,
+        title: "Design review",
+        resume: { _ in },
+        finish: {},
+        keepVoiceNote: {},
+        delete: {},
+        checkMic: {}
+    )
+}

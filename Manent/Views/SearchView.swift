@@ -137,3 +137,11 @@ struct SearchView: View {
         }
     }
 }
+
+#Preview {
+    NavigationStack {
+        SearchView()
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

@@ -67,3 +67,8 @@ struct ActionEditor: View {
         .presentationDragIndicator(.visible)
     }
 }
+
+#Preview {
+    ActionEditor(action: nil, defaultOwnerID: DemoData.id(3))
+        .environment(ManentStore())
+}

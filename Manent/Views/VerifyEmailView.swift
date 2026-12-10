@@ -40,3 +40,11 @@ struct VerifyEmailView: View {
         .onAppear { focused = true }
     }
 }
+
+#Preview {
+    NavigationStack {
+        VerifyEmailView(email: "demo@example.com")
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

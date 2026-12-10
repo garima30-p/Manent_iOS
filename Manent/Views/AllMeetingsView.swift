@@ -66,3 +66,8 @@ struct AllMeetingsView: View {
         }
     }
 }
+
+#Preview {
+    AllMeetingsView(section: .upcoming, onSearch: {})
+        .environment(ManentStore())
+}

@@ -109,3 +109,8 @@ struct OnboardingView: View {
         .accessibilityHidden(true)
     }
 }
+
+#Preview {
+    OnboardingView()
+        .environment(ManentStore())
+}

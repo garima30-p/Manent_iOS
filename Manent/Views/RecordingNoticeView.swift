@@ -73,3 +73,8 @@ struct RecordingNoticeView: View {
         .accessibilityAddTraits(playNotice == play ? .isSelected : [])
     }
 }
+
+#Preview {
+    RecordingNoticeView(onStart: {})
+        .environment(ManentStore())
+}

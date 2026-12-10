@@ -352,3 +352,11 @@ private extension View {
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
     }
 }
+
+#Preview {
+    NavigationStack {
+        MeetingRecordView(meeting: DemoData.meetings[3])
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

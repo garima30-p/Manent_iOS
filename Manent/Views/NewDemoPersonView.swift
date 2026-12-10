@@ -47,3 +47,8 @@ struct NewDemoPersonView: View {
         .presentationDragIndicator(.visible)
     }
 }
+
+#Preview {
+    NewDemoPersonView(onSave: { _ in })
+        .environment(ManentStore())
+}

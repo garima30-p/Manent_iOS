@@ -114,3 +114,8 @@ struct VidurPreview: View {
         noEvidence = source == nil && relatedAction == nil
     }
 }
+
+#Preview {
+    VidurPreview()
+        .environment(ManentStore())
+}

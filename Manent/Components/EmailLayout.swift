@@ -44,3 +44,16 @@ struct EntryField: ViewModifier {
             .background(Color(.secondarySystemGroupedBackground), in: Capsule())
     }
 }
+
+#Preview {
+    @Previewable @State var email = ""
+    NavigationStack {
+        EmailLayout(title: "Enter your email", subtitle: "We’ll send you a code.") {
+            TextField("Email address", text: $email)
+                .modifier(EntryField())
+        } controls: {
+            Button("Send Code") {}
+                .buttonStyle(EntryButtonStyle(color: .indigo, foreground: .white))
+        }
+    }
+}

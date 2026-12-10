@@ -93,3 +93,11 @@ struct MeetingDetailView: View {
     }
 
 }
+
+#Preview {
+    NavigationStack {
+        MeetingDetailView(id: DemoData.id(11))
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

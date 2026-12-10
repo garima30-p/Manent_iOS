@@ -33,3 +33,11 @@ struct EmailEntryView: View {
         requestedEmail = address
     }
 }
+
+#Preview {
+    NavigationStack {
+        EmailEntryView()
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

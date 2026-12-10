@@ -92,3 +92,11 @@ struct ActionDetailView: View {
         }
     }
 }
+
+#Preview {
+    NavigationStack {
+        ActionDetailView(id: DemoData.id(32))
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

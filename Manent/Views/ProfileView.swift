@@ -57,7 +57,11 @@ struct ProfileView: View {
                 }
                 audioSettings
                 group("Vidur") {
-                    pending("Vidur", icon: "sparkles", color: .indigo)
+                    NavigationLink {
+                        VidurPreview()
+                    } label: {
+                        row("Vidur", icon: "sparkles", color: .indigo)
+                    }
                     separator
                     toggle("Name Speakers After Each Meeting", icon: "person.2.fill", color: .indigo,
                            value: { store.settings.rememberVoices }, save: store.setDemoVoiceMemory)
@@ -255,4 +259,12 @@ struct ProfileView: View {
             row(title, icon: icon, color: color, value: value() ? "On" : "Off")
         }
     }
+}
+
+#Preview {
+    NavigationStack {
+        ProfileView()
+            .appDestinations()
+    }
+    .environment(ManentStore())
 }

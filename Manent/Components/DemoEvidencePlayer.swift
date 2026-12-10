@@ -27,3 +27,7 @@ struct DemoEvidencePlayer: View {
         .onDisappear { player.stopSpeaking(at: .immediate) }
     }
 }
+
+#Preview {
+    DemoEvidencePlayer(evidence: DemoData.evidence, title: "Finance review")
+}

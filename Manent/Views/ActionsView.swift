@@ -154,3 +154,11 @@ struct ActionsView: View {
         }
     }
 }
+
+#Preview {
+    NavigationStack {
+        ActionsView()
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

@@ -22,3 +22,11 @@ struct TranscriptDetailView: View {
         }
     }
 }
+
+#Preview {
+    NavigationStack {
+        TranscriptDetailView(meetingID: DemoData.recording.meetingID, segmentID: DemoData.id(45))
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

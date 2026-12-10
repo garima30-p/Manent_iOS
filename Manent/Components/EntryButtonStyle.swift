@@ -13,3 +13,13 @@ struct EntryButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.78 : 1)
     }
 }
+
+#Preview {
+    VStack(spacing: 16) {
+        Button("Continue") {}
+        Button("Continue") {}
+            .disabled(true)
+    }
+    .buttonStyle(EntryButtonStyle(color: .indigo, foreground: .white))
+    .padding()
+}

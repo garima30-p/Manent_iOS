@@ -103,3 +103,11 @@ struct SpeakerReviewView: View {
         .onDisappear { player.stopSpeaking(at: .immediate) }
     }
 }
+
+#Preview {
+    NavigationStack {
+        SpeakerReviewView(meetingID: DemoData.speaker.meetingID)
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

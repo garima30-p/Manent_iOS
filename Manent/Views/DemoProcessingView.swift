@@ -54,3 +54,20 @@ struct DemoProcessingView: View {
         }
     }
 }
+
+#Preview {
+    let job = ProcessingJob(
+        id: DemoData.id(50),
+        meetingID: DemoData.recording.meetingID,
+        recordingID: DemoData.recording.id,
+        stage: .transcription,
+        state: .queued,
+        progress: 0.35,
+        attempt: 0
+    )
+    return NavigationStack {
+        DemoProcessingView(job: job)
+            .navigationTitle("Finance review")
+    }
+    .environment(ManentStore())
+}

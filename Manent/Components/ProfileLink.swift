@@ -8,3 +8,16 @@ struct ProfileLink: View {
         .accessibilityLabel("Profile and Settings")
     }
 }
+
+#Preview {
+    NavigationStack {
+        Text("Meetings")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ProfileLink()
+                }
+            }
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

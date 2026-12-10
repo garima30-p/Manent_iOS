@@ -65,3 +65,9 @@ struct DemoImportView: View {
         .presentationDragIndicator(.visible)
     }
 }
+#Preview {
+    DemoImportView(filename: "test.mp3", onFinish: { id in
+        print(id)
+    })
+    .environment(ManentStore())
+}

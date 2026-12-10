@@ -22,3 +22,11 @@ struct MinutesSummaryEditor: View {
         }
     }
 }
+
+#Preview {
+    MinutesSummaryEditor(
+        meetingID: DemoData.recording.meetingID,
+        text: DemoData.draft.sections.first?.body ?? ""
+    )
+        .environment(ManentStore())
+}

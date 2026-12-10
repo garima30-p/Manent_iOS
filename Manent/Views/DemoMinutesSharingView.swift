@@ -65,3 +65,8 @@ struct DemoMinutesSharingView: View {
         .presentationDragIndicator(.visible)
     }
 }
+
+#Preview {
+    DemoMinutesSharingView(meetingID: DemoData.recording.meetingID)
+        .environment(ManentStore())
+}

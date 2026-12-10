@@ -80,3 +80,8 @@ struct WelcomeView: View {
             .accessibilityHidden(true)
     }
 }
+
+#Preview {
+    WelcomeView()
+        .environment(ManentStore())
+}

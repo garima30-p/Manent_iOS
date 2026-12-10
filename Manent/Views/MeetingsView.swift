@@ -248,3 +248,11 @@ struct MeetingsView: View {
         return "Meeting record"
     }
 }
+
+#Preview {
+    NavigationStack {
+        MeetingsView()
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

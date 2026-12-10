@@ -33,3 +33,8 @@ struct MeetingDecisionEditor: View {
         }
     }
 }
+
+#Preview {
+    MeetingDecisionEditor(meetingID: DemoData.recording.meetingID)
+        .environment(ManentStore())
+}

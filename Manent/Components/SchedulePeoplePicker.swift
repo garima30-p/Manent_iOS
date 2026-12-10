@@ -63,3 +63,9 @@ struct SchedulePeoplePicker: View {
             || person.email?.localizedCaseInsensitiveContains(query) == true
     }
 }
+
+#Preview {
+    @Previewable @State var selection: Set<UUID> = [DemoData.id(4)]
+    SchedulePeoplePicker(selection: $selection)
+        .environment(ManentStore())
+}

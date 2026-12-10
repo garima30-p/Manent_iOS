@@ -99,3 +99,8 @@ struct ScheduleView: View {
         .presentationDragIndicator(.visible)
     }
 }
+
+#Preview {
+    ScheduleView()
+        .environment(ManentStore())
+}

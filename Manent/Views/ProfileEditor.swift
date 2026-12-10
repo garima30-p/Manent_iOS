@@ -77,3 +77,11 @@ struct ProfileEditor: View {
         Binding(get: { value.wrappedValue ?? "" }, set: { value.wrappedValue = $0.isEmpty ? nil : $0 })
     }
 }
+
+#Preview {
+    NavigationStack {
+        ProfileEditor(person: DemoData.people[0], photo: nil)
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

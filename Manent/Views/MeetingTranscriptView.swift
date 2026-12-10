@@ -45,3 +45,11 @@ struct MeetingTranscriptView: View {
         .sheet(item: $selection) { DemoEvidencePlayer(evidence: $0, title: store.meeting(meetingID)?.title ?? "Transcript") }
     }
 }
+
+#Preview {
+    NavigationStack {
+        MeetingTranscriptView(meetingID: DemoData.recording.meetingID)
+            .appDestinations()
+    }
+    .environment(ManentStore())
+}

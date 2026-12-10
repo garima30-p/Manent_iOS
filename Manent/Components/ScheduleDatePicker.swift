@@ -29,3 +29,11 @@ struct ScheduleDatePicker: View {
         .frame(width: 340)
     }
 }
+
+#Preview {
+    @Previewable @State var start = DemoData.now
+    @Previewable @State var end = DemoData.now.addingTimeInterval(3600)
+    Form {
+        ScheduleDatePicker(start: $start, end: $end)
+    }
+}

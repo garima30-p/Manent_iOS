@@ -34,3 +34,12 @@ struct ProfileAccountView: View {
         }
     }
 }
+
+#Preview {
+    let store = ManentStore()
+    store.enterDemo(provider: .email, email: "demo@example.com")
+    return NavigationStack {
+        ProfileAccountView()
+    }
+    .environment(store)
+}
